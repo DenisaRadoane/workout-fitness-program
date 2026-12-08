@@ -1,0 +1,12 @@
+Project: Workout & Fitness Program
+
+Overview:
+RESTful API built with Spring Boot to manage hierarchical workout and fitness
+programs modeled as a tree structure:
+Program -> Week -> Session -> [Exercise Note, Form Image, Reps/Sets, Calories].
+
+Requirements & Architecture:
+- RESTful API with Spring Boot supporting tree management operations: <add>, <view>, and <summary>.
+- Relational persistence using H2 database and Spring Data JPA, organized around the lab's architectural patterns (repository/adapter, commands, observer/SSE).
+- Simple web UI in resources/public/index.html receiving live updates over Server-Sent Events (SSE).
+- Incremental Git commits and feature branches per functionality.
