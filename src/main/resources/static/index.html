@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Workout Fitness Program</title>
+    <style>
+        :root {
+            --bg: #f7f7f5;
+            --card: #ffffff;
+            --text: #1c1c1c;
+            --muted: #6b6b6b;
+            --border: #e4e4e0;
+            --accent: #18181b;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        header {
+            padding: 18px 32px;
+            border-bottom: 1px solid var(--border);
+            background: var(--card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 28px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+        }
+        h2 {
+            margin: 0 0 14px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        input {
+            flex: 1;
+            min-width: 120px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+            background: #fff;
+            color: var(--text);
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        button {
+            padding: 8px 12px;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #fff;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        button:hover {
+            opacity: 0.92;
+        }
+        button.secondary {
+            background: #fff;
+            color: var(--text);
+            border-color: var(--border);
+        }
+        button.danger {
+            background: transparent;
+            color: var(--danger);
+            border-color: transparent;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        .program-item {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .program-item.active {
+            border-color: var(--accent);
+            background: #fafafa;
+        }
+        .muted {
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .summary-box {
+            border: 1px solid var(--border);
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+        }
+        .week-box {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .session-box {
+            background: var(--bg);
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-top: 10px;
+        }
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .tag {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        @media (max-width: 820px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Workout Fitness Program</h1>
+    <span class="muted" id="status">Pregătit</span>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h2>Programe</h2>
+        <form id="programForm" data-form="program">
+            <input type="text" name="title" aria-label="Titlu program" placeholder="Titlu program (ex. Hypertrophy)" required />
+            <input type="text" name="goal" aria-label="Obiectiv" placeholder="Obiectiv (ex. Masă musculară)" required />
+            <button type="submit">+ Adaugă program</button>
+        </form>
+        <div id="programList"></div>
+    </div>
+
+    <div class="card" id="detailsPanel">
+        <p class="muted">Selectează un program din stânga pentru a vedea sumarul, săptămânile și sesiunile.</p>
+    </div>
+</div>
+
+<script>
+    /**
+     * @typedef {{ id: number, amount: number }} Calorie
+     * @typedef {{ content?: string }} ExerciseNote
+     * @typedef {{ imageUrl?: string }} FormImage
+     * @typedef {{ exerciseName?: string, sets?: number, reps?: number }} RepsSets
+     * @typedef {{
+     *   id: number, title: string, dayOfWeek: string,
+     *   exerciseNotes?: ExerciseNote[], formImages?: FormImage[],
+     *   repsSetsList?: RepsSets[], caloriesList?: Calorie[]
+     * }} Session
+     * @typedef {{ id: number, title: string, weekNumber: number, sessions?: Session[] }} Week
+     * @typedef {{ id: number, title: string, goal: string, weeks?: Week[] }} Program
+     * @typedef {{
+     *   weeksCount: number, sessionsCount: number, notesCount: number,
+     *   imagesCount: number, repsSetsCount: number, totalCalories: number
+     * }} Summary
+     */
+
+    const API = '/api/programs';
+    const EMPTY_DETAILS =
+        '<p class="muted">Selectează un program din stânga pentru a vedea sumarul, săptămânile și sesiunile.</p>';
+
+    /** @type {Program[]} */
+    let programs = [];
+    /** @type {number | null} */
+    let selectedProgramId = null;
+
+    const byId = (id) => document.getElementById(id);
+    const setStatus = (msg) => { byId('status').textContent = msg; };
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+    }
+
+    function request(path, method = 'GET', body) {
+        return fetch(API + path, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined
+        });
+    }
+
+    async function create(path, body, okMsg, errMsg) {
+        const res = await request(path, 'POST', body);
+        setStatus(res.ok ? okMsg : errMsg);
+        return res.ok ? res : null;
+    }
+
+    async function remove(path, okMsg, errMsg) {
+        const res = await request(path, 'DELETE');
+        setStatus(res.ok ? okMsg : errMsg);
+        if (res.ok) await loadPrograms();
+    }
+
+    async function loadPrograms() {
+        try {
+            const res = await request('');
+            if (!res.ok) {
+                setStatus('Eroare la încărcarea programelor');
+                return;
+            }
+            /** @type {Program[]} */
+            programs = await res.json();
+            renderProgramList();
+
+            const current = programs.find((p) => p.id === selectedProgramId);
+            if (current) {
+                renderDetails(current);
+            } else {
+                selectedProgramId = null;
+                byId('detailsPanel').innerHTML = EMPTY_DETAILS;
+            }
+            setStatus('Sincronizat cu API');
+        } catch (err) {
+            console.error(err);
+            setStatus('Eroare la încărcarea programelor');
+        }
+    }
+
+    async function loadSummary(programId) {
+        const box = byId('summaryContent');
+        if (!box) return;
+
+        try {
+            const res = await request(`/${programId}/summary`);
+            if (!res.ok) {
+                box.textContent = 'Nu s-a putut încărca sumarul.';
+                return;
+            }
+            /** @type {Summary} */
+            const s = await res.json();
+
+            box.innerHTML = `
+                <div class="tags">
+                    <span class="tag">Săptămâni: <strong>${escapeHtml(s.weeksCount ?? 0)}</strong></span>
+                    <span class="tag">Sesiuni: <strong>${escapeHtml(s.sessionsCount ?? 0)}</strong></span>
+                    <span class="tag">Notițe: <strong>${escapeHtml(s.notesCount ?? 0)}</strong></span>
+                    <span class="tag">Imagini formă: <strong>${escapeHtml(s.imagesCount ?? 0)}</strong></span>
+                    <span class="tag">Serii/Repetări: <strong>${escapeHtml(s.repsSetsCount ?? 0)}</strong></span>
+                    <span class="tag">Total calorii: <strong>${escapeHtml(s.totalCalories ?? 0)} kcal</strong></span>
+                </div>`;
+        } catch (err) {
+            console.error(err);
+            box.textContent = 'Nu s-a putut încărca sumarul.';
+        }
+    }
+
+    function renderProgramList() {
+        const list = byId('programList');
+        if (!programs.length) {
+            list.innerHTML = '<p class="muted">Niciun program creat încă.</p>';
+            return;
+        }
+
+        list.innerHTML = programs.map((p) => `
+            <div class="program-item ${p.id === selectedProgramId ? 'active' : ''}"
+                 data-action="select-program" data-id="${p.id}">
+                <div>
+                    <div><strong>${escapeHtml(p.title || 'Fără titlu')}</strong></div>
+                    <div class="muted">${escapeHtml(p.goal || '')}</div>
+                </div>
+                <button type="button" class="danger" data-action="delete-program" data-id="${p.id}">Șterge</button>
+            </div>
+        `).join('');
+    }
+
+    /** @param {Session} s */
+    function renderSession(s) {
+        const notes = s.exerciseNotes ?? [];
+        const images = s.formImages ?? [];
+        const repsSets = s.repsSetsList ?? [];
+        const calories = s.caloriesList ?? [];
+        const sessionCalories = calories.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+
+        return `
+            <div class="session-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div>
+                        <strong>${escapeHtml(s.title || 'Sesiune')}</strong>
+                        <span class="muted">• ${escapeHtml(s.dayOfWeek || '')}</span>
+                        <span class="muted">• ${sessionCalories} kcal</span>
+                    </div>
+                    <button type="button" class="danger" data-action="delete-session" data-id="${s.id}">Șterge</button>
+                </div>
+                <div class="tags">
+                    ${notes.map((n) => `<span class="tag">Notiță: ${escapeHtml(n.content ?? '')}</span>`).join('')}
+                    ${images.map((i) => `<span class="tag">Imagine: ${escapeHtml(i.imageUrl ?? 'form')}</span>`).join('')}
+                    ${repsSets.map((r) => `<span class="tag">${escapeHtml(r.exerciseName ?? 'Exercițiu')}: ${escapeHtml(r.sets ?? '')}x${escapeHtml(r.reps ?? '')}</span>`).join('')}
+                    ${calories.map((c) => `<span class="tag">${escapeHtml(c.amount ?? 0)} kcal</span>`).join('')}
+                </div>
+            </div>`;
+    }
+
+    /** @param {Week} w */
+    function renderWeek(w) {
+        return `
+            <div class="week-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong>${escapeHtml(w.title || 'Săptămână')} ${w.weekNumber ? `(Săpt. ${escapeHtml(w.weekNumber)})` : ''}</strong>
+                    <button type="button" class="danger" data-action="delete-week" data-id="${w.id}">Șterge săptămâna</button>
+                </div>
+
+                <form data-form="session" data-id="${w.id}" class="row" style="margin-top:10px;">
+                    <input type="text" name="title" aria-label="Titlu sesiune" placeholder="Sesiune (ex. Push Day)" required />
+                    <input type="text" name="dayOfWeek" aria-label="Ziua sesiunii" placeholder="Ziua (ex. Luni)" required />
+                    <button type="submit" class="secondary">+ Sesiune</button>
+                </form>
+
+                ${(w.sessions ?? []).map(renderSession).join('')}
+            </div>`;
+    }
+
+    /** @param {Program} program */
+    function renderDetails(program) {
+        const weeks = program.weeks ?? [];
+
+        byId('detailsPanel').innerHTML = `
+            <h2>${escapeHtml(program.title || 'Program')} <span class="muted">• ${escapeHtml(program.goal || '')}</span></h2>
+
+            <div class="summary-box">
+                <strong>Summary program</strong>
+                <div id="summaryContent" class="muted" style="margin-top:6px;">Se încarcă sumarul...</div>
+            </div>
+
+            <form data-form="week" data-id="${program.id}" class="row">
+                <input type="text" name="title" aria-label="Titlu săptămână" placeholder="Titlu săptămână (ex. Săptămâna 1)" required />
+                <input type="number" name="weekNumber" aria-label="Număr săptămână" placeholder="Nr." min="1" style="max-width: 90px;" required />
+                <button type="submit">+ Săptămână</button>
+            </form>
+
+            ${weeks.length === 0 ? '<p class="muted">Nicio săptămână adăugată încă.</p>' : ''}
+            ${weeks.map(renderWeek).join('')}
+        `;
+
+        loadSummary(program.id);
+    }
+
+    function selectProgram(id) {
+        selectedProgramId = id;
+        renderProgramList();
+        const program = programs.find((p) => p.id === id);
+        if (program) renderDetails(program);
+    }
+
+    document.addEventListener('click', async (e) => {
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        const id = Number(el.dataset.id);
+
+        switch (el.dataset.action) {
+            case 'select-program':
+                selectProgram(id);
+                break;
+            case 'delete-program':
+                e.stopPropagation();
+                if (selectedProgramId === id) selectedProgramId = null;
+                await remove(`/${id}`, 'Program șters', 'Eroare la ștergerea programului');
+                break;
+            case 'delete-week':
+                await remove(`/weeks/${id}`, 'Săptămână ștearsă', 'Eroare la ștergerea săptămânii');
+                break;
+            case 'delete-session':
+                await remove(`/sessions/${id}`, 'Sesiune ștearsă', 'Eroare la ștergerea sesiunii');
+                break;
+        }
+    });
+
+    document.addEventListener('submit', async (e) => {
+        const form = e.target.closest('form[data-form]');
+        if (!form) return;
+        e.preventDefault();
+
+        const data = Object.fromEntries(new FormData(form));
+        const id = Number(form.dataset.id);
+        const title = String(data.title ?? '').trim();
+        if (!title) return;
+
+        let res = null;
+        switch (form.dataset.form) {
+            case 'program': {
+                const goal = String(data.goal ?? '').trim();
+                if (!goal) return;
+                res = await create('', { title, goal }, 'Program salvat', 'Eroare la salvarea programului');
+                if (res) {
+                    const created = await res.json();
+                    selectedProgramId = created.id ?? selectedProgramId;
+                }
+                break;
+            }
+            case 'week': {
+                const weekNumber = Number(data.weekNumber);
+                if (!weekNumber) return;
+                res = await create(`/${id}/weeks`, { title, weekNumber },
+                    'Săptămână adăugată', 'Eroare la adăugarea săptămânii');
+                break;
+            }
+            case 'session': {
+                const dayOfWeek = String(data.dayOfWeek ?? '').trim();
+                if (!dayOfWeek) return;
+                res = await create(`/weeks/${id}/sessions`, { title, dayOfWeek },
+                    'Sesiune adăugată', 'Eroare la adăugarea sesiunii');
+                break;
+            }
+        }
+
+        if (res) {
+            form.reset();
+            await loadPrograms();
+        }
+    });
+
+    loadPrograms();
+</script>
+</body>
+</html>

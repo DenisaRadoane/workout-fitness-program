@@ -1,6 +1,8 @@
 package ro.uvt.info.workoutfitnessprogram.controllers;
 
 import org.springframework.http.HttpStatus;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -121,5 +123,44 @@ public class WorkoutProgramController {
     @GetMapping("/sessions/{sessionId}/calories")
     public ResponseEntity<List<Calories>> getSessionCalories(@PathVariable Long sessionId) {
         return ResponseEntity.ok(programService.getSessionById(sessionId).getCaloriesList());
+    }
+
+    @GetMapping("/{programId}/summary")
+    public ResponseEntity<Map<String, Object>> getProgramSummary(@PathVariable Long programId) {
+        WorkoutProgram program = programService.getProgramById(programId);
+
+        int weeksCount = program.getWeeks() != null ? program.getWeeks().size() : 0;
+        int sessionsCount = 0;
+        int notesCount = 0;
+        int imagesCount = 0;
+        int repsSetsCount = 0;
+        int totalCalories = 0;
+
+        if (program.getWeeks() != null) {
+            for (WorkoutWeek w : program.getWeeks()) {
+                if (w.getSessions() != null) {
+                    sessionsCount += w.getSessions().size();
+                    for (WorkoutSession s : w.getSessions()) {
+                        notesCount += s.getExerciseNotes() != null ? s.getExerciseNotes().size() : 0;
+                        imagesCount += s.getFormImages() != null ? s.getFormImages().size() : 0;
+                        repsSetsCount += s.getRepsSetsList() != null ? s.getRepsSetsList().size() : 0;
+                        totalCalories += s.getTotalCalories();
+                    }
+                }
+            }
+        }
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("programId", program.getId());
+        summary.put("title", program.getTitle());
+        summary.put("goal", program.getGoal());
+        summary.put("weeksCount", weeksCount);
+        summary.put("sessionsCount", sessionsCount);
+        summary.put("notesCount", notesCount);
+        summary.put("imagesCount", imagesCount);
+        summary.put("repsSetsCount", repsSetsCount);
+        summary.put("totalCalories", totalCalories);
+
+        return ResponseEntity.ok(summary);
     }
 }
