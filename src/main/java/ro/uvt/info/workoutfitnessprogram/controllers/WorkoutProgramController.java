@@ -80,4 +80,46 @@ public class WorkoutProgramController {
     public ResponseEntity<Calories> addCalories(@PathVariable Long sessionId, @RequestBody Calories calories) {
         return ResponseEntity.status(HttpStatus.CREATED).body(programService.addCalories(sessionId, calories));
     }
+
+    @GetMapping("/weeks/{weekId}")
+    public ResponseEntity<WorkoutWeek> getWeekById(@PathVariable Long weekId) {
+        return ResponseEntity.ok(programService.getWeekById(weekId));
+    }
+
+    @GetMapping("/sessions/{sessionId}")
+    public ResponseEntity<WorkoutSession> getSessionById(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(programService.getSessionById(sessionId));
+    }
+
+    @DeleteMapping("/weeks/{weekId}")
+    public ResponseEntity<Void> deleteWeek(@PathVariable Long weekId) {
+        programService.deleteWeek(weekId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    public ResponseEntity<Void> deleteSession(@PathVariable Long sessionId) {
+        programService.deleteSession(sessionId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/sessions/{sessionId}/notes")
+    public ResponseEntity<List<ExerciseNote>> getSessionNotes(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(programService.getSessionById(sessionId).getExerciseNotes());
+    }
+
+    @GetMapping("/sessions/{sessionId}/images")
+    public ResponseEntity<List<FormImage>> getSessionImages(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(programService.getSessionById(sessionId).getFormImages());
+    }
+
+    @GetMapping("/sessions/{sessionId}/reps-sets")
+    public ResponseEntity<List<RepsSets>> getSessionRepsSets(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(programService.getSessionById(sessionId).getRepsSetsList());
+    }
+
+    @GetMapping("/sessions/{sessionId}/calories")
+    public ResponseEntity<List<Calories>> getSessionCalories(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(programService.getSessionById(sessionId).getCaloriesList());
+    }
 }

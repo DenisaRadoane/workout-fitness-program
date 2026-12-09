@@ -109,4 +109,20 @@ public class WorkoutPersistenceAdapter {
         session.addCalories(calories);
         return caloriesRepository.save(calories);
     }
+
+    public Optional<WorkoutWeek> findWeekById(Long weekId) {
+        return weekRepository.findById(weekId);
+    }
+
+    public Optional<WorkoutSession> findSessionById(Long sessionId) {
+        return sessionRepository.findById(sessionId);
+    }
+
+    public void deleteWeekById(Long weekId) {
+        weekRepository.deleteById(weekId);
+    }
+
+    public void deleteSessionById(Long sessionId) {
+        sessionRepository.deleteById(sessionId);
+    }
 }

@@ -65,4 +65,25 @@ public class WorkoutProgramService {
     public Calories addCalories(Long sessionId, Calories calories) {
         return persistenceAdapter.addCaloriesToSession(sessionId, calories);
     }
+
+    @Transactional(readOnly = true)
+    public WorkoutWeek getWeekById(Long weekId) {
+        return persistenceAdapter.findWeekById(weekId)
+                .orElseThrow(() -> new IllegalArgumentException("Week not found with id: " + weekId));
+    }
+
+    @Transactional(readOnly = true)
+    public WorkoutSession getSessionById(Long sessionId) {
+        return persistenceAdapter.findSessionById(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+    }
+
+    public void deleteWeek(Long weekId) {
+        persistenceAdapter.deleteWeekById(weekId);
+    }
+
+    public void deleteSession(Long sessionId) {
+        persistenceAdapter.deleteSessionById(sessionId);
+    }
+
 }
